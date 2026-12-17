@@ -1,0 +1,1 @@
+# manager_store_bot
