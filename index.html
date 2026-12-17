@@ -1,0 +1,783 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>Магазин Про</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+/* Тёмный стиль: почти чёрный фон, мягкий пастельный градиент, скруглённые карточки.
+   Цвета меняются в блоке :root ниже. */
+:root{
+  --bg:#0e0e10; --panel:#19191c; --panel2:#232327; --line:#2f2f34;
+  --tx:#f3f3ef; --hint:#8d8d95;
+  --cash:#bfe6cf;  /* наличные: мятный */
+  --qr:#f2c9a1;
+  --card:#c4c2f4;  /* безналичные: лавандовый */
+  --grad:radial-gradient(110% 130% at 0% 0%,#eef1a6 0%,transparent 58%),radial-gradient(110% 130% at 100% 100%,#c6c0f6 0%,transparent 62%),#d6dcc8;
+  --ink:#121214;
+}
+*{box-sizing:border-box;margin:0}
+html{background:var(--bg)}
+body{background:var(--bg);color:var(--tx);font:16px/1.4 -apple-system,system-ui,"Segoe UI",Roboto,sans-serif;
+  padding:calc(10px + env(safe-area-inset-top)) 14px calc(112px + env(safe-area-inset-bottom));-webkit-tap-highlight-color:transparent}
+button,input{font:inherit;color:inherit}
+[hidden]{display:none!important}
+h1{font-size:30px;font-weight:300;letter-spacing:-.5px;margin:6px 2px 14px}
+h1 b{font-weight:700}
+.tabs{display:flex;gap:8px;margin-bottom:16px}
+.tabs button{flex:1;border:0;border-radius:22px;padding:11px;background:var(--panel);color:var(--hint);font-weight:600}
+.tabs button.on{background:var(--tx);color:var(--ink)}
+.hero{background:var(--grad);border-radius:28px;padding:14px;margin-bottom:12px;color:var(--ink)}
+.hero .top{display:flex;justify-content:space-between;align-items:center;padding:2px 4px 12px}
+.hero .top small{display:block;opacity:.6;font-size:13px}
+.hero .top span{font-weight:600}
+.pill{border:0;border-radius:18px;padding:9px 14px;background:var(--ink);color:var(--tx);font-weight:600;font-size:14px}
+.inner{background:var(--ink);color:var(--tx);border-radius:20px;padding:16px 18px}
+.inner small{color:var(--hint);display:block}
+.inner b{display:block;text-align:right;font-size:30px;font-weight:600;letter-spacing:-.5px}
+.date{position:relative;flex:1}
+.date input,.rng input{opacity:0;position:absolute;inset:0;width:100%;height:100%}
+.panel{background:var(--panel);border-radius:22px;padding:6px 16px;margin-bottom:12px}
+.f{display:flex;align-items:center;gap:12px;padding:8px 0}
+.f+.f{border-top:1px solid var(--line)}
+.f i{width:10px;height:10px;border-radius:50%;flex:none}
+.f span{flex:1}
+.f input{width:55%;text-align:right;border:0;background:none;font-size:24px;font-weight:600;outline:none;padding:6px 0}
+.total{display:flex;justify-content:space-between;align-items:baseline;padding:4px 6px 16px;color:var(--hint)}
+.total b{color:var(--tx);font-size:20px}
+.btn{width:100%;border:0;border-radius:24px;padding:15px;background:var(--grad);color:var(--ink);font-weight:700;margin-bottom:10px}
+.btn.ghost{background:var(--panel);color:#ff8d84;font-weight:600}
+.chips,.seg{display:flex;gap:6px;margin-bottom:12px}
+.chips button,.seg button{flex:1;border:0;border-radius:18px;padding:9px 4px;background:var(--panel);color:var(--hint);font-weight:600;font-size:14px}
+.chips button.on,.seg button.on{background:var(--tx);color:var(--ink)}
+.rngrow{display:flex;gap:8px;margin-bottom:12px}
+.rng{position:relative;flex:1;background:var(--panel);border-radius:18px;padding:10px 14px}
+.rng small{color:var(--hint);display:block;font-size:12px}
+.pr{display:flex;justify-content:space-between;padding:12px 0}
+.pr+.pr{border-top:1px solid var(--line)}
+.pr span:before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:10px;background:var(--c)}
+.pr small{color:var(--hint);margin-left:6px}
+.split{display:flex;height:10px;border-radius:5px;overflow:hidden;background:var(--panel2);margin:2px 0 14px}
+.split i{display:block;height:100%}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.stats div{background:var(--panel);border-radius:20px;padding:14px 16px}
+.stats small{color:var(--hint);display:block;font-size:13px}
+.stats b{font-size:19px;font-weight:600}
+.chart{background:var(--panel);border-radius:22px;padding:16px 14px 10px;margin-bottom:12px}
+.chart h3,.list h3{font-size:15px;font-weight:500;margin:0 2px 12px}
+.bars{display:flex;gap:6px}
+.col{flex:1;text-align:center}
+.box{height:96px;display:flex;align-items:flex-end;background:var(--panel2);border-radius:10px;overflow:hidden}
+.stack{width:100%;display:flex;flex-direction:column;border-radius:10px 10px 4px 4px;overflow:hidden;min-height:3px}
+.col small{color:var(--hint);font-size:11px;display:block;margin-top:5px}
+.list{background:var(--panel);border-radius:22px;padding:16px 16px 4px}
+.row{display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-top:1px solid var(--line);cursor:pointer}
+.row small{color:var(--hint);display:block;font-size:13px}
+.empty{color:var(--hint);text-align:center;padding:40px 10px}
+#toast{position:fixed;left:50%;bottom:calc(104px + env(safe-area-inset-bottom));transform:translate(-50%,20px);background:var(--tx);color:var(--ink);
+  padding:11px 18px;border-radius:22px;opacity:0;transition:.25s;pointer-events:none;font-size:14px;font-weight:600;max-width:90%}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+
+/* ---- нижнее меню ---- */
+.nav{position:fixed;left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom));display:flex;background:rgba(28,28,32,.86);
+  -webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);border:1px solid var(--line);border-radius:28px;padding:7px 6px;z-index:5}
+.nav button{flex:1;border:0;background:none;color:var(--hint);display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;font-weight:600;padding:0}
+.nav i{display:flex;align-items:center;justify-content:center;width:52px;height:32px;border-radius:16px;transition:.2s}
+.nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.nav button.on{color:var(--tx)}
+.nav button.on i{background:var(--grad);color:var(--ink)}
+/* ---- таблица ---- */
+.hero .top .mn{text-align:center;font-weight:600;font-size:18px;text-transform:capitalize}
+.pill.sq{width:40px;padding:9px 0;font-size:18px;line-height:1}
+.grid{background:var(--panel);border-radius:22px;overflow:hidden}
+.tr{display:grid;grid-template-columns:1.15fr 1fr 1fr 1.1fr;gap:4px;padding:11px 14px;border-top:1px solid var(--line);font-size:14px;align-items:center}
+.tr span:nth-child(n+2){text-align:right}
+.tr .dc b{font-weight:700;margin-right:5px}.tr .dc{white-space:nowrap}
+.tt{font-weight:600}
+.th{background:var(--panel2);color:var(--hint);font-size:12px;border-top:0}
+.tf{background:var(--panel2);font-weight:700}
+.we{background:rgba(255,255,255,.03)}
+.no span{color:#5f5f66}
+.td{box-shadow:inset 3px 0 0 var(--cash)}
+.note{color:var(--hint);font-size:13px;text-align:center;padding:14px 10px 0}
+/* ---- динамика ---- */
+.col{cursor:pointer}
+.col:not(.sel) .stack{opacity:.5}
+.col.sel small{color:var(--tx)}
+.detail{background:var(--panel);border-radius:20px;padding:14px 16px;margin-bottom:12px}
+.detail small,.detail span{color:var(--hint);font-size:14px;display:block}
+.detail b{font-size:26px;font-weight:600;display:block}
+.up{color:var(--cash)}.dn{color:#ff8d84}
+.warn{background:#2c2417;color:#f1d9a6;border-radius:16px;padding:12px 14px;margin-bottom:12px;font-size:14px}
+.warn button{display:block;margin-top:8px;border:0;border-radius:14px;padding:8px 14px;background:#f1d9a6;color:#2c2417;font-weight:600}
+.backup{padding:14px 16px;margin-top:8px}
+.backup small{display:block;color:var(--hint);font-size:13px;margin:2px 0 12px}
+.brow{display:flex;gap:8px;margin-bottom:8px}
+.brow .pill{flex:1;background:var(--panel2)}
+.backup textarea{width:100%;background:var(--panel2);border:0;border-radius:14px;color:var(--tx);padding:12px;font-size:13px;resize:none;margin-bottom:8px;outline:none}
+.backup .btn{margin:0 0 6px}
+.lnk{border:0;background:none;color:var(--hint);font-size:13px;text-decoration:underline;padding:4px 0}
+.scroller{overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;margin:0 -4px;padding:0 4px 4px}
+.scroller::-webkit-scrollbar{display:none}
+.scroller .bars{width:max-content}
+.scroller .col{flex:none;width:42px}
+.avgs{background:var(--panel);border-radius:22px;padding:16px;margin-bottom:12px}
+.avgs h3{font-size:15px;font-weight:500;margin:0 2px 12px}
+.avrow{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.avrow div{background:var(--panel2);border-radius:16px;padding:10px 12px}
+.avrow small{display:block;color:var(--hint);font-size:12px}
+.avrow b{font-size:15px;font-weight:600}
+.avgs .n{display:block;color:var(--hint);font-size:12px;margin:10px 2px 0}
+.thr{display:flex;align-items:center;gap:8px;background:var(--panel);border-radius:18px;padding:8px 8px 8px 14px;margin-bottom:12px}
+.thr span{flex:1;font-size:14px;color:var(--hint)}
+.thr input{width:96px;text-align:right;border:0;background:var(--panel2);border-radius:12px;padding:8px 10px;color:var(--tx);font-size:16px;outline:none}
+.thr .pill{background:var(--tx);color:var(--ink)}
+.list+.stats,.chart+.thr{margin-top:0}
+.thr{flex-direction:column;align-items:stretch;padding:12px 14px}
+.thr .tl{color:var(--hint);font-size:14px}
+.thr .tr2{display:flex;gap:8px;align-items:center}
+.thr .tr2 input{flex:1;width:0;min-width:0;text-align:center}
+.thr .tr2 span{flex:none}
+.hd{display:flex;justify-content:space-between;align-items:center;margin:6px 2px 14px}.hd h1{margin:0}
+#mb{width:42px;height:42px;border-radius:14px;background:var(--panel);font-size:20px}
+#menu{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.55)}
+.sheet{position:absolute;right:12px;top:calc(env(safe-area-inset-top,0px) + 64px);width:230px;background:var(--panel2);border-radius:20px;padding:8px}
+.mi{display:block;width:100%;text-align:left;border:0;background:none;color:var(--tx);padding:13px 14px;border-radius:14px;font-size:16px;font-weight:600}
+.mi.cur{background:var(--panel)}
+.strip{display:flex;gap:8px;overflow-x:auto;padding:6px 0;margin-bottom:8px;scrollbar-width:none}.strip .pill{flex:none;background:var(--panel)}.strip .pill.cur{outline:2px solid var(--tx)}
+#stk .strip{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--ink)}#stk section{scroll-margin-top:60px}
+.cards{display:grid;grid-template-columns:1fr 1fr;gap:10px}.pc{background:var(--panel);color:var(--tx);border:0;border-radius:20px;padding:14px;text-align:left}.pc[hidden]{display:none}.pc b{display:block;font-size:22px;margin:6px 0}.pc small{color:var(--hint)}.pc.low small,.low{color:#ff8d84!important}
+.find,.sl input,.sl select{width:100%;background:var(--panel);border:0;border-radius:14px;color:var(--tx);padding:12px;font-size:16px}.sl{display:block;margin:10px 0;color:var(--hint);font-size:13px}.sl input,.sl select{margin-top:4px;background:var(--panel2)}
+.panel.big{padding:14px 16px;margin-bottom:10px}.big small{display:block;color:var(--hint)}.big b{display:block;font-size:28px}.big .nm{font-size:17px}.btn.w{color:var(--tx)}.hint{display:block;color:var(--hint);margin-bottom:12px}
+.grid.qr .tr{grid-template-columns:1.1fr 1fr 1fr 1fr 1.15fr;padding-left:8px;padding-right:8px;font-size:12px}
+</style>
+</head>
+<body>
+
+<header class="hd"><h1>Магазин Про</h1><button id="mb" aria-label="Меню" hidden>☰</button></header>
+<div class="warn" id="warn" hidden></div>
+
+<main id="inp">
+  <div class="hero">
+    <div class="top">
+      <label class="date"><small>Дата записи</small><span id="dl"></span><input type="date" id="d"></label>
+      <button class="pill" id="td">Сегодня</button>
+    </div>
+    <div class="inner"><small>Итого за день</small><b id="s">0 ₽</b></div>
+  </div>
+  <div class="panel">
+    <div class="f"><i style="background:var(--cash)"></i><span>Наличные</span><input id="c" type="number" inputmode="decimal" placeholder="0"></div>
+    <div class="f"><i style="background:var(--card)"></i><span>Безналичные</span><input id="n" type="number" inputmode="decimal" placeholder="0"></div>
+    <div class="f" id="qf" hidden><i style="background:var(--qr)"></i><span>QR-платежи</span><input id="q" type="number" inputmode="decimal" placeholder="0"></div>
+  </div>
+  <button class="btn" id="save">Сохранить</button>
+  <button class="btn ghost" id="del" hidden>Удалить запись</button>
+</main>
+
+<main id="rep" hidden>
+  <div class="chips">
+    <button data-p="week" class="on">Неделя</button><button data-p="month">Месяц</button>
+    <button data-p="all">Всё время</button><button data-p="custom">Свой</button>
+  </div>
+  <div class="rngrow" id="rngrow" hidden>
+    <label class="rng"><small>С даты</small><span id="fl"></span><input type="date" id="from"></label>
+    <label class="rng"><small>По дату</small><span id="tl"></span><input type="date" id="to"></label>
+  </div>
+  <div id="rbody"></div>
+</main>
+
+<main id="tab" hidden>
+  <div class="hero">
+    <div class="top">
+      <button class="pill sq" id="pm">&#8249;</button>
+      <label class="date mn"><span id="ml"></span><input type="month" id="mi"></label>
+      <button class="pill sq" id="nm">&#8250;</button>
+    </div>
+    <div class="inner"><small>Выручка за месяц</small><b id="mt">0 ₽</b></div>
+  </div>
+  <div id="tbody"></div>
+  <button class="btn" id="csv" style="margin-top:12px">Скачать CSV для Excel</button>
+</main>
+
+<main id="dyn" hidden>
+  <div class="seg" id="seg1"><button data-m="day" class="on">Дни</button><button data-m="week">Недели</button><button data-m="month">Месяцы</button><button data-m="custom">По выбору</button></div>
+  <div class="seg" id="seg2"><button data-x="rev" class="on">Выручка</button><button data-x="avg">Средняя</button><button data-x="best">Фильтр дней</button></div>
+  <div class="rngrow" id="drow" hidden>
+    <label class="rng"><small>От</small><span id="dfl"></span><input type="date" id="dfrom"></label>
+    <label class="rng"><small>До</small><span id="dtl"></span><input type="date" id="dto"></label>
+  </div>
+  <div id="dbody"></div>
+</main>
+
+<main id="stk" hidden></main>
+<main id="prod" hidden></main>
+<main id="req" hidden></main>
+<main id="hist" hidden></main>
+<main id="add" hidden></main>
+<main id="prof" hidden>
+  <div class="panel backup"><b>Название магазина</b><small>Хранится в облаке Telegram</small>
+    <textarea id="shop" rows="1" maxlength="40" placeholder="Мой магазин"></textarea><button class="btn" id="shopok">Сохранить название</button></div>
+  <div class="panel backup"><b>QR-платежи</b><small>Отдельное поле во вводе, таблице, отчёте и динамике</small><button class="btn" id="qrbtn">Включить QR</button></div>
+  <div class="panel backup"><b>Тариф и доступ</b><small>Подписка и ключи доступа появятся позже. Сейчас всё открыто, данные лежат в облаке вашего Telegram.</small></div>
+  <div class="panel backup">
+    <b>Резервная копия</b>
+    <small>Сохраните файл .txt куда удобно (например, в «Файлы») и загрузите его обратно, чтобы восстановить выручку и склад. Старые копии журнала тоже подходят: записи добавятся к вашим, совпадающие дни заменятся.</small>
+    <div class="brow"><button class="pill" id="bsave">Сохранить в файл</button><button class="pill" id="bload">Загрузить из файла</button></div>
+    <input type="file" id="bfile" accept=".txt,text/plain,application/json" hidden>
+    <textarea id="bbox" rows="4" hidden></textarea>
+    <button class="btn" id="bgo" hidden>Загрузить из текста в поле</button>
+    <button class="lnk" id="btxt">Показать копию текстом</button>
+  </div>
+</main>
+
+<nav class="nav" id="nav">
+  <button data-t="j" class="on"><i><svg viewBox="0 0 24 24"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM8 4v16"/></svg></i>Журнал</button>
+  <button data-t="s"><i><svg viewBox="0 0 24 24"><path d="M3 8l9-5 9 5v8l-9 5-9-5zM3 8l9 5 9-5M12 13v8"/></svg></i>Склад</button>
+  <button data-t="t"><i><svg viewBox="0 0 24 24"><path d="M3 5h18v14H3zM3 10h18M3 15h18M10 5v14"/></svg></i>Таблица</button>
+  <button data-t="p"><i><svg viewBox="0 0 24 24"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0"/></svg></i>Профиль</button>
+</nav>
+
+<div id="menu" hidden></div>
+
+<div id="toast"></div>
+
+<script>
+/* ---------- Telegram и хранилище ----------
+   Данные лежат в облачном хранилище Telegram (CloudStorage), оно личное для каждого пользователя.
+   Вне Telegram (обычный браузер) приложение работает на localStorage, для проверки. */
+const tg = window.Telegram && Telegram.WebApp;
+if (tg) { tg.ready(); tg.expand(); try{ tg.setHeaderColor('#0e0e10'); tg.setBackgroundColor('#0e0e10'); }catch(e){} }
+const cloud = !!(tg && tg.initData && tg.CloudStorage);
+const ls = { get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},
+             set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}},
+             del:k=>{try{localStorage.removeItem(k)}catch(e){}},
+             keys:()=>{try{return Object.keys(localStorage)}catch(e){return []}} };
+const store = {
+  keys: ()=> cloud ? new Promise((ok,no)=>tg.CloudStorage.getKeys((e,v)=>e?no(e):ok(v))) : Promise.resolve(ls.keys()),
+  get:  ks=> cloud ? new Promise((ok,no)=>tg.CloudStorage.getItems(ks,(e,v)=>e?no(e):ok(v)))
+                   : Promise.resolve(Object.fromEntries(ks.map(k=>[k,ls.get(k)]))),
+  set:  (k,v)=> cloud ? new Promise((ok,no)=>tg.CloudStorage.setItem(k,v,e=>e?no(e):ok())) : Promise.resolve(ls.set(k,v)),
+  del:  k=> cloud ? new Promise((ok,no)=>tg.CloudStorage.removeItem(k,e=>e?no(e):ok())) : Promise.resolve(ls.del(k))
+};
+
+/* ---------- данные ----------
+   data = { "2026-12-15": {c: наличные, n: безналичные}, ... }
+   В хранилище записи делятся по месяцам: ключ "m:2026-12" */
+const data = {};
+let qrOn = false;
+function qrShow(){ $('qrbtn').textContent = qrOn?'Выключить QR':'Включить QR'; $('qf').hidden = !qrOn; }
+const $ = id => document.getElementById(id);
+const iso = d => new Date(d.getTime() - d.getTimezoneOffset()*6e4).toISOString().slice(0,10);
+const today = () => iso(new Date());
+const money = x => (Math.round(x*100)/100).toLocaleString('ru-RU') + ' ₽';
+const nice = (d,full) => new Date(d+'T12:00').toLocaleDateString('ru-RU',
+  full ? {weekday:'short',day:'numeric',month:'long',year:'numeric'} : {weekday:'short',day:'numeric',month:'short'});
+const short = d => new Date(d+'T12:00').toLocaleDateString('ru-RU',{day:'numeric',month:'short',year:'numeric'});
+
+let loadFailed = false;
+async function load(){
+  loadFailed = false;
+  try{
+    const all = await store.keys(), keys = all.filter(k=>k.startsWith('m_'));
+    if(keys.length){
+      const vals = await store.get(keys);
+      keys.forEach(k=>{
+        try{
+          const m = JSON.parse(vals[k]);
+          for(const day in m) data[k.slice(2)+'-'+day] = {c:+m[day][0]||0, n:+m[day][1]||0, q:+m[day][2]||0};
+        }catch(e){ loadFailed = true; }   // повреждённый или пустой месяц: запись блокируем, чтобы не затереть
+      });
+    }
+    if(all.includes('qr')){ try{ qrOn = (await store.get(['qr'])).qr === '1'; }catch(e){} }
+    qrShow();
+    if(all.includes('shop')){ try{ $('shop').value = (await store.get(['shop'])).shop || ''; }catch(e){} }
+    if(all.includes('cfg')){ try{ const o = JSON.parse((await store.get(['cfg'])).cfg); if(o.min!=null) BEST_MIN = +o.min||0; else if(+o.best>0) BEST_MIN = +o.best; BEST_MAX = (o.max!=null && +o.max>0) ? +o.max : null; }catch(e){} }
+  }catch(e){ loadFailed = true; }
+  showWarn();
+}
+function showWarn(){
+  const w = $('warn'); let html = '';
+  if(loadFailed) html = 'Не удалось загрузить данные. Сохранение отключено, чтобы ничего не перезаписать. <button id="retry">Повторить</button>';
+  else if(!cloud) html = 'Открыто не из Telegram: записи хранятся только в этом браузере. Откройте журнал кнопкой в боте.';
+  w.innerHTML = html; w.hidden = !html;
+  const r = $('retry');
+  if(r) r.onclick = async () => { Object.keys(data).forEach(k=>delete data[k]); await load(); fillForm(); };
+}
+async function persist(date){
+  const ym = date.slice(0,7), m = {};
+  for(const d in data) if(d.slice(0,7)===ym) m[d.slice(8)] = data[d].q ? [data[d].c, data[d].n, data[d].q] : [data[d].c, data[d].n];
+  if(Object.keys(m).length) await store.set('m_'+ym, JSON.stringify(m)); else await store.del('m_'+ym);
+}
+function toast(t){ const el=$('toast'); el.textContent=t; el.classList.add('show'); setTimeout(()=>el.classList.remove('show'),1800); }
+
+/* ---------- экран «Ввод» ---------- */
+let date = today(), period = 'week', delArmed = false;
+let from = today().slice(0,8)+'01', to = today();   // свой период: по умолчанию с начала месяца
+
+function fillForm(){
+  const e = data[date];
+  $('d').value = date;
+  $('dl').textContent = (date===today() ? 'Сегодня, ' : '') + nice(date, true);
+  $('c').value = e ? e.c : '';
+  $('n').value = e ? e.n : '';
+  $('q').value = e && e.q ? e.q : ''; $('qf').hidden = !qrOn;
+  $('save').textContent = e ? 'Обновить запись' : 'Сохранить';
+  $('del').hidden = !e;
+  $('del').textContent = 'Удалить запись'; delArmed = false;
+  sum();
+}
+function sum(){ $('s').textContent = money((+$('c').value||0) + (+$('n').value||0)); }
+
+$('d').onchange = e => { if(e.target.value){ date = e.target.value; fillForm(); } };
+$('td').onclick = () => { date = today(); fillForm(); };
+$('c').oninput = $('n').oninput = sum;
+
+$('save').onclick = async () => {
+  if(loadFailed){ toast('Данные не загружены, сохранение отключено'); return; }
+  const c = $('c').value, n = $('n').value;
+  const q = qrOn ? $('q').value : (data[date] ? data[date].q : 0);
+  if(c==='' && n==='' && !+q){ toast('Введите сумму наличными или безналом'); return; }
+  if((+c||0)<0 || (+n||0)<0){ toast('Сумма не может быть отрицательной'); return; }
+  const prevEntry = data[date];
+  data[date] = {c:+c||0, n:+n||0, q:+q||0};
+  try{ await persist(date); toast('Сохранено'); tg&&tg.HapticFeedback&&tg.HapticFeedback.notificationOccurred('success'); }
+  catch(e){ if(prevEntry) data[date] = prevEntry; else delete data[date]; toast('Не удалось сохранить, попробуйте ещё раз'); }
+  fillForm();
+};
+$('del').onclick = async () => {
+  if(loadFailed){ toast('Данные не загружены, удаление отключено'); return; }
+  if(!delArmed){ delArmed = true; $('del').textContent = 'Нажмите ещё раз, чтобы удалить'; setTimeout(()=>{ if(delArmed) fillForm(); },3000); return; }
+  delete data[date];
+  try{ await persist(date); toast('Запись удалена'); }catch(e){ toast('Не удалось удалить'); }
+  fillForm();
+};
+
+/* ---------- экран «Отчёт» ---------- */
+function inPeriod(d){
+  if(period==='all') return true;
+  if(period==='custom') return d>=from && d<=to;
+  const t = today();
+  if(period==='month') return d.slice(0,7)===t.slice(0,7);
+  const a = new Date(t+'T12:00'); a.setDate(a.getDate()-6);   // неделя = последние 7 дней
+  return d>=iso(a) && d<=t;
+}
+function renderReport(){
+  $('rngrow').hidden = period!=='custom';
+  $('from').value = from; $('to').value = to;
+  $('fl').textContent = short(from); $('tl').textContent = short(to);
+  const days = Object.keys(data).filter(inPeriod).sort().reverse();
+  if(!days.length){ $('rbody').innerHTML = '<div class="empty">За этот период записей нет.<br>Добавьте выручку на вкладке «Ввод».</div>'; return; }
+  let c=0, n=0, qs=0; days.forEach(d=>{ c+=data[d].c; n+=data[d].n; qs+=data[d].q; });
+  const total = c+n, pc = total ? Math.round(c/total*100) : 0, pn = total ? 100-pc : 0;
+  const tot = d => data[d].c + data[d].n + data[d].q;
+  $('rbody').innerHTML =
+    `<div class="hero"><div class="top"><div><small>Период</small><span>${days.length} дн. с записями</span></div></div>
+       <div class="inner"><small>Общая выручка</small><b>${money(total)}</b></div></div>
+     <div class="panel">
+       <div class="pr" style="--c:var(--cash)"><span>Наличные<small>${pc}%</small></span><b>${money(c)}</b></div>
+       <div class="pr" style="--c:var(--card)"><span>Безналичные<small>${pn}%</small></span><b>${money(n)}</b></div>
+        ${qrOn?`<div class="pr" style="--c:var(--qr)"><span>QR-платежи</span><b>${money(qs)}</b></div>`:''}
+       <div class="split" style="margin-top:6px"><i style="width:${pc}%;background:var(--cash)"></i><i style="width:${pn}%;background:var(--card)"></i></div>
+     </div>
+     <div class="stats">
+       <div><small>В среднем за день</small><b>${money(total/days.length)}</b></div>
+       <div><small>Лучший день</small><b>${money(Math.max(...days.map(tot)))}</b></div>
+       <div><small>Наличных в день</small><b>${money(c/days.length)}</b></div>
+       <div><small>Безнала в день</small><b>${money(n/days.length)}</b></div>
+     </div>
+     <div class="list"><h3>По дням, нажмите чтобы изменить</h3>` +
+    days.map(d=>`<div class="row" data-d="${d}"><div>${nice(d)}<small>нал ${money(data[d].c)}, безнал ${money(data[d].n)}${qrTxt(data[d])}</small></div><b>${money(tot(d))}</b></div>`).join('') + `</div>`;
+}
+$('rbody').onclick = e => { const r = e.target.closest('.row'); if(r){ date = r.dataset.d; show('inp'); fillForm(); } };
+document.querySelectorAll('.chips button').forEach(b => b.onclick = () => {
+  period = b.dataset.p;
+  document.querySelectorAll('.chips button').forEach(x=>x.classList.toggle('on', x===b));
+  renderReport();
+});
+$('from').onchange = e => { if(e.target.value){ from = e.target.value; if(from>to) to = from; renderReport(); } };
+$('to').onchange = e => { if(e.target.value){ to = e.target.value; if(to<from) from = to; renderReport(); } };
+
+/* ---------- резервная копия (файл .txt, формат тот же: {"v":1,"data":{"2026-12-15":[нал,безнал]}}) ---------- */
+function backupText(){ const o = {}; for(const d in data) o[d] = [data[d].c, data[d].n, data[d].q||0]; return JSON.stringify({v:2, revenue:o, stock:Sk.dump()}); }
+async function restoreFrom(text){   // читает v2, старые копии журнала {v:1,data} и старого склада {P,C,L}
+  if(loadFailed){ toast('Сначала должны загрузиться данные'); return; }
+  let j; try{ j = JSON.parse(text); }catch(e){}
+  if(!j || typeof j!=='object'){ toast('Это не похоже на копию данных'); return; }
+  const obj = j.revenue || j.data || j, stock = j.stock || (Array.isArray(j.P) ? j : null);
+  const dates = Object.keys(obj).filter(d => /^\d{4}-\d{2}-\d{2}$/.test(d) && Array.isArray(obj[d]));
+  if(!dates.length && !stock){ toast('В копии нет записей'); return; }
+  dates.forEach(d => data[d] = {c:+obj[d][0]||0, n:+obj[d][1]||0, q:+obj[d][2]||0});
+  try{
+    for(const ym of new Set(dates.map(d=>d.slice(0,7)))) await persist(ym+'-01');
+    if(stock) await Sk.merge(stock);
+    toast('Добавлено дней: '+dates.length+(stock?', склад тоже':''));
+    $('bbox').hidden = true; $('bgo').hidden = true; fillForm();
+  }catch(e){ toast('Не всё удалось восстановить, попробуйте ещё раз'); }
+}
+
+function showText(){ const b = $('bbox'); b.hidden = false; b.value = backupText(); $('bgo').hidden = false; }
+$('bsave').onclick = async () => {
+  if(!Sk.dump()){ toast('Склад ещё не загрузился, копия не создана'); return; }
+  const text = backupText(), name = 'magazin-' + today() + '.txt';
+  try{   // 1) окно «Поделиться» с файлом: можно выбрать «Сохранить в Файлы»
+    const file = new File([text], name, {type:'text/plain'});
+    if(navigator.canShare && navigator.canShare({files:[file]})){ await navigator.share({files:[file]}); return; }
+  }catch(e){ if(e && e.name==='AbortError') return; }
+  try{   // 2) запасной способ: обычная загрузка файла
+    const url = URL.createObjectURL(new Blob([text],{type:'text/plain'})), a = document.createElement('a');
+    a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(()=>URL.revokeObjectURL(url), 4000);
+    toast('Если файл не появился, нажмите «Показать копию текстом»');
+  }catch(e){ showText(); toast('Скопируйте текст вручную'); }
+};
+$('bload').onclick = () => $('bfile').click();
+$('bfile').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = '';
+  if(!f) return;
+  try{ await restoreFrom(await f.text()); }catch(err){ toast('Не удалось прочитать файл'); }
+};
+$('btxt').onclick = () => { if($('bbox').hidden) showText(); else { $('bbox').hidden = true; $('bgo').hidden = true; } };
+$('bgo').onclick = () => restoreFrom($('bbox').value);
+
+/* ---------- навигация: 4 раздела внизу + меню ☰ страниц раздела ---------- */
+const SECT = {inp:'j',rep:'j',dyn:'j',tab:'t',stk:'s',prod:'s',req:'s',hist:'s',add:'s',prof:'p'};   // страница -> раздел
+const DEF = {j:'inp',s:'stk',t:'tab',p:'prof'};                                                      // страница раздела по умолчанию
+const MENU = {j:[['inp','Ввод'],['rep','Отчёт'],['dyn','Динамика']], s:[['stk','Остатки'],['req','Заявка'],['hist','История'],['add','Добавить товар']]};
+function buildMenu(sec,page){
+  const m = MENU[sec];
+  $('mb').hidden = !m; $('menu').hidden = true;
+  $('menu').innerHTML = m ? `<div class="sheet">${m.map(([k,t]) => `<button class="mi${k===page?' cur':''}" data-p="${k}">${t}</button>`).join('')}</div>` : '';
+}
+function show(page){
+  const sec = SECT[page];
+  Object.keys(SECT).forEach(id => $(id).hidden = id!==page);
+  document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('on', b.dataset.t===sec));
+  buildMenu(sec,page);
+  if(page==='rep') renderReport();
+  if(page==='tab') renderTable();
+  if(page==='dyn'){ dynReset = true; renderDyn(); }
+  window.scrollTo(0,0);
+  if(SECT[page]==='s') Sk.show(page);
+}
+document.querySelectorAll('#nav button').forEach(b => b.onclick = () => show(DEF[b.dataset.t]));
+$('mb').onclick = () => { $('menu').hidden = !$('menu').hidden; };
+$('menu').onclick = e => { const b = e.target.closest('[data-p]'); $('menu').hidden = true; if(b) show(b.dataset.p); };
+buildMenu('j','inp');
+
+$('qrbtn').onclick = async () => {
+  qrOn = !qrOn; qrShow();
+  try{ await store.set('qr', qrOn?'1':'0'); toast(qrOn?'QR включён':'QR выключен'); }catch(e){ toast('Не удалось сохранить настройку'); }
+};
+$('shopok').onclick = async () => {
+  try{ await store.set('shop', $('shop').value.trim()); toast('Название сохранено'); }catch(e){ toast('Не удалось сохранить'); }
+};
+
+/* ---------- таблица (только просмотр) ---------- */
+const num = x => (Math.round(x*100)/100).toLocaleString('ru-RU');
+let tabMonth = today().slice(0,7);
+function shiftMonth(step){ const [y,m] = tabMonth.split('-').map(Number); tabMonth = iso(new Date(y,m-1+step,1)).slice(0,7); renderTable(); }
+$('pm').onclick = () => shiftMonth(-1);
+$('nm').onclick = () => shiftMonth(1);
+$('mi').onchange = e => { if(e.target.value){ tabMonth = e.target.value; renderTable(); } };
+function renderTable(){
+  const [y,m] = tabMonth.split('-').map(Number), nd = new Date(y,m,0).getDate();
+  $('ml').textContent = new Date(y,m-1,1).toLocaleDateString('ru-RU',{month:'long',year:'numeric'});
+  $('mi').value = tabMonth;
+  let c=0, n=0, qs=0, cnt=0, rows='';
+  const qc = v => qrOn ? `<span>${v}</span>` : '';
+  for(let i=1;i<=nd;i++){
+    const d = tabMonth+'-'+String(i).padStart(2,'0'), e = data[d], dt = new Date(d+'T12:00');
+    const wd = dt.toLocaleDateString('ru-RU',{weekday:'short'}), we = [0,6].includes(dt.getDay());
+    if(e){ c+=e.c; n+=e.n; qs+=e.q; cnt++; }
+    rows += `<div class="tr${we?' we':''}${d===today()?' td':''}${e?'':' no'}"><span class="dc"><b>${i}</b>${wd}</span>`+
+            `<span>${e?num(e.c):'–'}</span><span>${e?num(e.n):'–'}</span>${qc(e?num(e.q):'–')}<span class="tt">${e?num(e.c+e.n+e.q):'–'}</span></div>`;
+  }
+  $('mt').textContent = money(c+n+qs);
+  $('tbody').innerHTML = `<div class="grid${qrOn?' qr':''}"><div class="tr th"><span>Дата</span><span>Нал, ₽</span><span>Безнал, ₽</span>${qc('QR, ₽')}<span>Итого, ₽</span></div>${rows}`+
+    `<div class="tr tf"><span>Итого</span><span>${num(c)}</span><span>${num(n)}</span>${qc(num(qs))}<span class="tt">${num(c+n+qs)}</span></div></div>`+
+    `<p class="note">Дней с записями: ${cnt} из ${nd}. Таблица только для просмотра: исправить данные можно на вкладках «Ввод» и «Отчёт».</p>`;
+}
+
+/* CSV за выбранный в таблице месяц: «;» и запятая в дробях, чтобы открывался в русском Excel */
+function csvText(){
+  const cell = x => typeof x==='number' ? String(x).replace('.',',') : x, sum = [0,0,0];
+  const rows = Object.keys(data).filter(d=>d.startsWith(tabMonth)).sort().map(d=>{
+    const e = data[d], v = [e.c, e.n, e.q]; v.forEach((x,i)=>sum[i]+=x); return [d.split('-').reverse().join('.'), ...v]; });
+  if(!rows.length) return '';
+  const line = ([d,c,n,q]) => [d, c, n, ...(qrOn?[q]:[]), Math.round((c+n+q)*100)/100].map(cell).join(';');
+  const head = ['Дата','Наличные','Безналичные',...(qrOn?['QR']:[]),'Итого'].join(';');
+  return [head, ...rows.map(line), line(['Итого', ...sum.map(x=>Math.round(x*100)/100)])].join('\r\n');
+}
+$('csv').onclick = async () => {
+  const text = csvText(), name = 'vyruchka-' + tabMonth + '.csv';
+  if(!text){ toast('В этом месяце нет записей'); return; }
+  const blob = ['\ufeff'+text], type = 'text/csv';
+  try{
+    const file = new File(blob, name, {type});
+    if(navigator.canShare && navigator.canShare({files:[file]})){ await navigator.share({files:[file]}); return; }
+  }catch(e){ if(e && e.name==='AbortError') return; }
+  try{
+    const url = URL.createObjectURL(new Blob(blob,{type})), a = document.createElement('a');
+    a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(()=>URL.revokeObjectURL(url), 4000);
+  }catch(e){ toast('Не удалось сохранить файл'); }
+};
+
+/* ---------- динамика: по дням, неделям, месяцам ---------- */
+let dynMode = 'day', dynSel = -1, dynReset = true;
+const monday = d => { const x = new Date(d+'T12:00'); x.setDate(x.getDate() - (x.getDay()+6)%7); return iso(x); };
+const bucketKey = (d,mode) => (mode==='day'||mode==='custom') ? d : mode==='week' ? monday(d) : d.slice(0,7);
+function dynBuckets(mode){
+  if(mode==='custom'){   // каждый день от dynFrom до dynTo (не больше 366 дней)
+    const out = [], b = new Date(dynTo+'T12:00');
+    for(const x = new Date(dynFrom+'T12:00'); x<=b && out.length<366; x.setDate(x.getDate()+1)) out.push(iso(x));
+    return out;
+  }   // от первой записи до сегодня (минимум 14 дней / 8 недель / 12 месяцев)
+  const t = new Date(today()+'T12:00'), min = {day:14,week:8,month:12}[mode], cap = {day:365,week:104,month:60}[mode];
+  const step = back => {
+    if(mode==='day'){ const x = new Date(t); x.setDate(t.getDate()-back); return iso(x); }
+    if(mode==='week'){ const x = new Date(monday(today())+'T12:00'); x.setDate(x.getDate()-7*back); return iso(x); }
+    return iso(new Date(t.getFullYear(), t.getMonth()-back, 1)).slice(0,7);
+  };
+  let count = min; const first = Object.keys(data).sort()[0];
+  if(first){ const fk = bucketKey(first,mode); let b = 0; while(b<cap && step(b)>fk) b++; count = Math.max(min,b+1); }
+  const out = []; for(let i=Math.min(count,cap)-1;i>=0;i--) out.push(step(i));
+  return out;
+}
+function dynLabel(k,mode,full){
+  if(mode==='day'||mode==='custom') return full ? nice(k,true) : k.slice(8);
+  if(mode==='week'){ const e = new Date(k+'T12:00'); e.setDate(e.getDate()+6);
+    return full ? short(k)+' – '+short(iso(e)) : k.slice(8)+'.'+k.slice(5,7); }
+  return new Date(k+'-01T12:00').toLocaleDateString('ru-RU', full ? {month:'long',year:'numeric'} : {month:'short'});
+}
+function avgAll(){   // средняя выручка по всем записям: в день, в неделю, в месяц (считаются периоды, где есть записи)
+  const ds = Object.keys(data), sum = ds.reduce((a,d)=>a+data[d].c+data[d].n+data[d].q, 0);
+  const w = new Set(ds.map(monday)).size, m = new Set(ds.map(d=>d.slice(0,7))).size;
+  return {day:sum/ds.length, week:sum/w, month:sum/m, nd:ds.length, nw:w, nm:m};
+}
+let BEST_MIN = 20000, BEST_MAX = null;   // фильтр «лучших дней»: выручка за день от BEST_MIN до BEST_MAX (null = без верхней границы). Меняется на экране.
+let dynMetric = 'rev';
+const dRange0 = new Date(today()+'T12:00'); dRange0.setDate(dRange0.getDate()-9);
+let dynFrom = iso(dRange0), dynTo = today();   // «По выбору»: по умолчанию последние 10 дней
+const dayTot = d => data[d].c + data[d].n + data[d].q;
+const qrTxt = e => qrOn ? ', QR '+money(e.q) : '';
+const inBest = t => t >= BEST_MIN && (BEST_MAX===null || t <= BEST_MAX);
+const bestTxt = () => BEST_MAX===null ? 'от '+money(BEST_MIN) : 'от '+money(BEST_MIN)+' до '+money(BEST_MAX);
+const bestDist = t => t < BEST_MIN ? BEST_MIN-t : (BEST_MAX!==null && t>BEST_MAX ? t-BEST_MAX : 0);
+function movAvg(k){   // скользящая средняя за 7 дней (для столбцов-дней)
+  let sum = 0, m = 0;
+  for(let i=0;i<7;i++){ const x = new Date(k+'T12:00'); x.setDate(x.getDate()-i); const e = data[iso(x)]; if(e){ sum += e.c+e.n+e.q; m++; } }
+  return m ? sum/m : 0;
+}
+function fixSpan(){
+  const a = new Date(dynFrom+'T12:00'), b = new Date(dynTo+'T12:00');
+  if((b-a)/864e5 > 365){ const x = new Date(b); x.setDate(x.getDate()-365); dynFrom = iso(x); toast('Максимум 366 дней'); }
+}
+function setRange(){ fixSpan(); dynSel = -1; dynReset = true; renderDyn(); }
+$('dfrom').onchange = e => { if(e.target.value){ dynFrom = e.target.value; if(dynFrom>dynTo) dynTo = dynFrom; setRange(); } };
+$('dto').onchange = e => { if(e.target.value){ dynTo = e.target.value; if(dynTo<dynFrom) dynFrom = dynTo; setRange(); } };
+function renderDyn(){
+  $('drow').hidden = dynMode!=='custom';
+  $('dfrom').value = dynFrom; $('dto').value = dynTo; $('dfl').textContent = short(dynFrom); $('dtl').textContent = short(dynTo);
+  const old = $('scr'), keep = (!dynReset && old) ? old.scrollLeft : null;
+  if(!Object.keys(data).length){ $('dbody').innerHTML = '<div class="empty">Записей пока нет.<br>Добавьте выручку на вкладке «Ввод».</div>'; return; }
+  const custom = dynMode==='custom', isDay = dynMode==='day' || custom;
+  const keys = dynBuckets(dynMode), S = {}, D = {};
+  keys.forEach(k => { S[k] = {c:0,n:0,q:0}; D[k] = []; });
+  for(const d in data){ const k = bucketKey(d,dynMode); if(S[k]){ S[k].c += data[d].c; S[k].n += data[d].n; S[k].q += data[d].q; D[k].push(d); } }
+  const tot = k => S[k].c + S[k].n + S[k].q;
+  const nbest = k => D[k].filter(d => inBest(dayTot(d))).length;
+  const avg = k => isDay ? movAvg(k) : (D[k].length ? tot(k)/D[k].length : 0);
+  // что рисуют столбцы: выручку / среднюю в день / число дней по фильтру (для столбцов-дней: выручку дней по фильтру)
+  const val = k => dynMetric==='rev' ? tot(k) : dynMetric==='avg' ? avg(k) : (isDay ? (inBest(tot(k)) ? tot(k) : 0) : nbest(k));
+  const mx = Math.max(...keys.map(val)) || 1;
+  if(dynSel<0 || dynSel>=keys.length) dynSel = keys.length-1;   // по умолчанию выбран ТЕКУЩИЙ день / неделя (пн–вс) / месяц
+  const sel = keys[dynSel];
+  // «период» для цифр: выбранный столбец, а в режиме «По выбору» весь диапазон
+  const Ds = custom ? keys.flatMap(k => D[k]) : D[sel];
+  const selC = custom ? keys.reduce((a,k) => a+S[k].c, 0) : S[sel].c, selN = custom ? keys.reduce((a,k) => a+S[k].n, 0) : S[sel].n, selQ = custom ? keys.reduce((a,k) => a+S[k].q, 0) : S[sel].q, selTot = selC+selN+selQ;
+  const bestList = Ds.filter(d => inBest(dayTot(d))).sort((a,b) => dayTot(b)-dayTot(a));
+  // сегодня без записи — это не ноль
+  const todayOpen = !data[today()];
+  const selOpen = todayOpen && dynMode==='day' && sel===today();
+  const shift = (d,n) => { const x = new Date(d+'T12:00'); x.setDate(x.getDate()+n); return iso(x); };
+  const span = (from,n) => { const out = []; for(let i=0;i<n;i++){ const d = shift(from,i); if(data[d]) out.push(d); } return out; };
+  const sum = ds => ds.reduce((a,d) => a+dayTot(d), 0);
+  const mv = ds => dynMetric==='rev' ? sum(ds) : dynMetric==='avg' ? (ds.length ? sum(ds)/ds.length : 0) : ds.filter(d => inBest(dayTot(d))).length;
+  const change = (cv,pv) => pv>0 ? Math.round((cv-pv)/pv*100) : null;
+  let chg = null, chgSub = '';
+  if(custom){   // сравнение с таким же по длине периодом перед диапазоном
+    const n = keys.length - (todayOpen && dynTo===today() ? 1 : 0);
+    if(n>0) chg = change(mv(Ds), mv(span(shift(dynFrom,-n), n)));
+  } else if(selOpen){
+    chgSub = 'сегодня ещё нет записи';
+  } else if(dynMode!=='day' && dynSel===keys.length-1){   // текущая неделя или месяц: равное число дней
+    const start = dynMode==='week' ? monday(today()) : today().slice(0,7)+'-01';
+    const n = Math.round((new Date(today()+'T12:00') - new Date(start+'T12:00'))/864e5) + (todayOpen ? 0 : 1);
+    let prevStart, len = n;
+    if(dynMode==='week'){ prevStart = shift(start,-7); chgSub = n>1 ? 'пн–'+['пн','вт','ср','чт','пт','сб','вс'][n-1]+' прошлой недели' : 'понедельник прошлой недели'; }
+    else { const last = shift(start,-1); prevStart = last.slice(0,7)+'-01'; len = Math.min(n, +last.slice(8)); chgSub = (len>1 ? '1–'+len : '1')+' число прошлого месяца'; }
+    if(n>0) chg = change(mv(Ds), mv(span(prevStart,len))); else chgSub = 'пока нет дней для сравнения';
+  } else if(dynSel>0){ chg = change(val(sel), val(keys[dynSel-1])); }
+  const chgHtml = `<b class="${chg===null?'':chg>=0?'up':'dn'}">${chg===null?'–':(chg>0?'+':'')+chg+'%'}</b>`;
+  const pick = f => Ds.length ? Ds.reduce((a,d) => f(dayTot(d), dayTot(a)) ? d : a, Ds[0]) : null;
+  const maxDay = pick((x,y) => x>y), minDay = pick((x,y) => x<y);
+  const dayCard = (l,d) => [l, d ? money(dayTot(d)) : '–', d ? nice(d) : ''];
+  const r = x => money(Math.round(x)), pct = Math.round(selC/(selTot||1)*100)+'%';
+  const per = {day:'за день',week:'за неделю',month:'за месяц',custom:'за период'}[dynMode];
+  const periodTxt = custom ? `${short(dynFrom)} – ${short(dynTo)} · ${keys.length} дн.` : dynLabel(sel,dynMode,true) + (dynSel===keys.length-1 ? ' · сейчас' : '');
+  const card = ([l,v,sub]) => `<div><small>${l}</small>${v[0]==='<'?v:`<b>${v}</b>`}${sub?`<small>${sub}</small>`:''}</div>`;
+  let heroLabel, heroVal, cards, note, extra = '';
+  if(dynMetric==='rev'){
+    heroLabel = 'Выручка '+per; heroVal = money(selTot);
+    cards = [['Наличные', money(selC)], ['Безналичные', money(selN)], ...(qrOn?[['QR-платежи', money(selQ)]]:[]), ['Доля наличных', pct],
+             ['Средняя в день', r(Ds.length ? selTot/Ds.length : 0)], dayCard('Лучший день', maxDay), ['К предыдущему', chgHtml, chgSub]];
+    note = 'Нажмите на столбец, чтобы выбрать период. Листайте влево, чтобы увидеть раньше';
+  } else if(dynMetric==='avg'){
+    heroLabel = dynMode==='day' ? 'Скользящая средняя за 7 дней' : 'Средняя выручка в день'; heroVal = custom ? r(Ds.length ? selTot/Ds.length : 0) : r(avg(sel));
+    const weeks = new Set(Ds.map(monday)).size;
+    cards = [['Выручка '+per, money(selTot)], ['Дней с записями', String(Ds.length)], dayCard('Лучший день', maxDay), dayCard('Худший день', minDay),
+             ['К предыдущему', chgHtml, chgSub], (dynMode==='month'||custom) ? ['В неделю', r(weeks ? selTot/weeks : 0)] : ['Доля наличных', pct]];
+    note = (isDay ? 'Столбец = скользящая средняя за 7 дней.' : 'Столбец = средняя выручка в день внутри периода.') + ' Листайте влево, чтобы увидеть раньше';
+  } else {
+    heroLabel = 'Дней '+bestTxt(); heroVal = dynMode==='day' ? (inBest(selTot) ? '1' : '0') : bestList.length+' дн.';
+    cards = [['Доля таких дней', Ds.length ? Math.round(bestList.length/Ds.length*100)+'%' : '–'], ['Выручка в эти дни', money(bestList.reduce((a,d) => a+dayTot(d), 0))],
+             dayCard('Лучший день', maxDay), ['К предыдущему', chgHtml, chgSub], ['Дней с записями', String(Ds.length)], ['Фильтр', bestTxt()]];
+    note = isDay ? 'Показаны дни по фильтру: столбец = выручка за день' : 'Столбец = число дней по фильтру в периоде. Листайте влево, чтобы увидеть раньше';
+    const rows = bestList.length ? bestList : Ds.slice().sort((a,b) => bestDist(dayTot(a))-bestDist(dayTot(b)) || dayTot(b)-dayTot(a)).slice(0,3);
+    const title = bestList.length ? 'Дни по фильтру' : 'В этом периоде нет дней '+bestTxt()+(rows.length ? '. Ближе всего:' : '');
+    extra = `<div class="thr"><div class="tl">Показывать дни с выручкой</div><div class="tr2"><input id="fmin" type="number" inputmode="numeric" placeholder="от" value="${BEST_MIN}"><span>–</span><input id="fmax" type="number" inputmode="numeric" placeholder="до (необязательно)" value="${BEST_MAX===null?'':BEST_MAX}"><button class="pill" id="throk">OK</button></div></div>`+
+      `<div class="list" style="margin-bottom:12px"><h3>${title}</h3>`+
+      (rows.length ? rows.slice(0,30).map(d => `<div class="row" style="cursor:default"><div>${nice(d)}<small>нал ${money(data[d].c)}, безнал ${money(data[d].n)}${qrTxt(data[d])}</small></div><b>${money(dayTot(d))}</b></div>`).join('')
+                     + (rows.length>30 ? `<div class="empty" style="padding:12px">и ещё ${rows.length-30}</div>` : '')
+                   : '<div class="empty" style="padding:14px">Нет записей за этот период</div>')+`</div>`;
+  }
+  if(selOpen && dynMetric!=='avg') heroVal = '–';
+  const bars = keys.map((k,i) => {
+    const inner = dynMetric==='rev'
+      ? `<i style="flex:${S[k].q};background:var(--qr)"></i><i style="flex:${S[k].n};background:var(--card)"></i><i style="flex:${S[k].c};background:var(--cash)"></i>`
+      : `<i style="flex:1;background:${dynMetric==='avg'?'var(--card)':'var(--cash)'}"></i>`;
+    return `<div class="col${i===dynSel?' sel':''}" data-i="${i}"><div class="box"><div class="stack" style="height:${val(k)/mx*100}%">${inner}</div></div><small>${dynLabel(k,dynMode)}</small></div>`;
+  }).join('');
+  const detail = custom ? `<div class="detail"><small>${dynLabel(sel,'custom',true)}</small><b>${money(tot(sel))}</b><span>нал ${money(S[sel].c)}, безнал ${money(S[sel].n)}${qrTxt(S[sel])}</span></div>` : '';
+  $('dbody').innerHTML =
+    `<div class="hero"><div class="top"><div><small>Период</small><span>${periodTxt}</span></div></div>
+       <div class="inner"><small>${heroLabel}</small><b>${heroVal}</b></div></div>
+     <div class="chart"><h3>${note}</h3><div class="scroller" id="scr"><div class="bars">${bars}</div></div></div>
+     ${detail}${extra}<div class="stats">${cards.map(card).join('')}</div>`;
+  const sc = $('scr'); sc.scrollLeft = keep===null ? sc.scrollWidth : keep; dynReset = false;
+  if($('throk')) $('throk').onclick = async () => {
+    const mn = +$('fmin').value || 0, mxv = $('fmax').value==='' ? null : +$('fmax').value;
+    if(mxv!==null && mxv < mn){ toast('«До» не может быть меньше «от»'); return; }
+    BEST_MIN = mn; BEST_MAX = mxv;
+    try{ await store.set('cfg', JSON.stringify({min:BEST_MIN, max:BEST_MAX})); toast('Фильтр сохранён'); }catch(e){ toast('Фильтр применён, но не сохранился'); }
+    renderDyn();
+  };
+}
+$('dbody').onclick = e => { const col = e.target.closest('.col'); if(col){ dynSel = +col.dataset.i; renderDyn(); } };
+function bindSeg(id, fn){
+  document.querySelectorAll('#'+id+' button').forEach(b => b.onclick = () => {
+    document.querySelectorAll('#'+id+' button').forEach(x => x.classList.toggle('on', x===b));
+    fn(b); renderDyn();
+  });
+}
+bindSeg('seg1', b => { dynMode = b.dataset.m; dynSel = -1; dynReset = true; });   // дни / недели / месяцы / по выбору   // дни / недели / месяцы
+bindSeg('seg2', b => { dynMetric = b.dataset.x; });                               // выручка / средняя / лучшие дни
+
+load().then(fillForm);
+/* ---------- склад (перенесён из sklad.html) ---------- */
+const Sk=(()=>{
+let P={},meta={cats:[],seq:1},H={},fail=false,ready=false,page='stk',cur=null,mode='',arm='',per=1,day='',find='',q=Promise.resolve();
+const esc=s=>String(s).replace(/[&<>"]/g,x=>'&#'+x.charCodeAt(0)+';'),r=x=>Math.round(x*1000)/1000,f=x=>x.toLocaleString('ru-RU'),num=s=>+String(s).trim().replace(',','.');
+const ymd=d=>iso(d).replace(/-/g,''),ago=n=>{const d=new Date();d.setDate(d.getDate()-n);return ymd(d)},size=s=>new TextEncoder().encode(s).length;
+const list=()=>Object.values(P).filter(p=>!p.a),need=()=>list().filter(p=>p.q<p.min),names={s:'Продали',o:'Списали',i:'Приход'};
+const write=fn=>{q=q.then(fn).catch(()=>toast('Не удалось сохранить на складе'))};
+const saveP=p=>write(()=>store.set('w_p_'+p.id,JSON.stringify(p))),saveM=()=>write(()=>store.set('w_meta',JSON.stringify(meta)));
+function saveH(d){const parts=[[]];for(const e of H[d]){const last=parts[parts.length-1];if(last.length&&size(JSON.stringify([...last,e]))>3800)parts.push([e]);else last.push(e)}
+ write(async()=>{const key=i=>'w_h_'+d+(i?'_'+(i+1):''),all=await store.keys();
+  for(let i=0;i<parts.length;i++)await store.set(key(i),JSON.stringify(parts[i]));
+  for(const k of all)if(k.startsWith('w_h_'+d)&&+(k.split('_')[3]||1)>parts.length)await store.del(k)})}
+function log(id,t,n,old){const now=new Date(),d=ymd(now);(H[d]=H[d]||[]).push([now.toTimeString().slice(0,5).replace(':',''),id,t,n,...(old===undefined?[]:[old])]);saveH(d)}
+async function load(){try{const all=(await store.keys()).filter(k=>k.startsWith('w_'));
+  const v=all.length?await store.get(all):{},limit=ago(45);
+  all.sort((a,b)=>(+(a.split('_')[3]||1))-(+(b.split('_')[3]||1)));
+  for(const k of all){if(k.startsWith('w_h_')){const d=k.split('_')[2];if(d<limit){write(()=>store.del(k));continue}(H[d]=H[d]||[]).push(...JSON.parse(v[k]))}
+   else if(k==='w_meta')meta=JSON.parse(v[k]);else{const p=JSON.parse(v[k]);P[p.id]=p}}
+ }catch(e){fail=true}ready=true;draw()}
+const btn=(a,t,v='',c='btn ghost w')=>`<button class="${c}" data-s="${a}" data-v="${esc(v)}">${t}</button>`;
+const inp=(id,t,v='',m='decimal')=>`<label class="sl">${t}<input id="${id}" inputmode="${m}" value="${esc(v)}"></label>`;
+const sel=(id,t,a,v)=>`<label class="sl">${t}<select id="${id}">${a.map(x=>`<option${x===v?' selected':''}>${esc(x)}</option>`).join('')}</select></label>`;
+const quick=p=>p.quick&&p.quick.length?p.quick:p.u==='кг'?[.2,.5,1]:[1,2,5];
+function form(p){return (mode==='new'?'<h2>Новый товар</h2>':'<h2>Изменить</h2>')+inp('pn','Название',p.n||'','text')+sel('pc','Категория',meta.cats,p.c)+sel('pu','Единица',['шт','кг','уп','л'],p.u)+
+ (mode==='new'?inp('pq','Сколько сейчас','0'):'')+inp('pmin','Минимум',p.min??'')+inp('pmax','Максимум',p.max??'')+
+ inp('pk','Быстрые кнопки (числа через пробел)',p.quick?p.quick.map(f).join(' '):'','text')+'<small class="hint">Пусто: 1 2 5, для кг 0,2 0,5 1</small>'+btn('save','Сохранить','','btn')}
+const views={
+ stk(){const cats=meta.cats;if(!list().length&&!cats.length)return '<div class="empty">Склад пуст. Откройте ☰, «Добавить товар».</div>';
+  return `<input class="find" id="find" placeholder="Поиск товара" value="${esc(find)}"><div class="strip">${btn('jump','Все','-1','pill')}${cats.map((c,i)=>btn('jump',esc(c),i,'pill')).join('')}</div>`+
+  cats.map((c,i)=>`<section id="cat${i}"><h2>${esc(c)}</h2><div class="cards">${list().filter(p=>p.c===c).map(p=>`<button class="pc${p.q<p.min?' low':''}" data-s="open" data-v="${p.id}"><span>${esc(p.n)}</span><b>${f(p.q)} ${p.u}</b><small>${p.q<p.min?'Мало':'мин '+f(p.min)}</small></button>`).join('')}</div></section>`).join('')},
+ prod(){const p=P[cur];if(!p)return '';if(mode==='edit')return btn('card','Назад','','pill')+form(p);
+  return btn('list','Назад','','pill')+`<h2>${esc(p.n)}</h2><div class="panel big"><small>${esc(p.c)} · мин ${f(p.min)}, макс ${f(p.max)}</small><b class="${p.q<p.min?'low':''}">${f(p.q)} ${p.u}</b></div>`+
+  inp('amt','Количество, '+p.u)+`<div class="strip">${quick(p).map(n=>btn('q',f(n),n,'pill')).join('')}</div>`+btn('mv','Продали','s','btn')+btn('mv','Списать','o')+btn('mv','Приход','i')+btn('count','Пересчёт: записать как остаток')+btn('edit','Изменить')+btn('del',arm==='del'?'Точно удалить?':'Удалить товар')},
+ req(){const l=need();return '<h2>Заявка</h2>'+(l.length?l.map(p=>`<div class="panel big"><b class="nm">${esc(p.n)}</b><small>Осталось ${f(p.q)}, заказать ${f(r(p.max-p.q))} ${p.u}</small>${inp('rc'+p.id,'Привезли',f(r(p.max-p.q)))}${btn('acc','Принять',p.id)}</div>`).join('')+btn('copy','Скопировать заявку','','btn')+'<textarea class="find" id="out" rows="5" hidden></textarea>':'<div class="empty">Всего хватает.</div>')},
+ hist(){const from=day?day.replace(/-/g,''):ago(per-1),to=day?from:ago(0),rows=[],sum={};
+  Object.keys(H).sort().reverse().forEach(d=>{if(d>=from&&d<=to)for(let i=H[d].length-1;i>=0;i--)rows.push([d,i,H[d][i]])});
+  rows.forEach(([, ,e])=>{if(names[e[2]]&&P[e[1]]){const k=e[2]+P[e[1]].u;sum[k]=r((sum[k]||0)+e[3])}});
+  return '<h2>История</h2><div class="strip">'+[[1,'Сегодня'],[7,'Неделя'],[30,'Месяц']].map(([n,t])=>btn('per',t,n,'pill'+(!day&&per===n?' cur':''))).join('')+`<input type="date" class="pill" id="hd" value="${day}"></div><div class="panel big">${Object.entries(names).map(([k,t])=>`<small>${t}: ${['шт','кг','уп','л'].filter(u=>sum[k+u]).map(u=>f(sum[k+u])+' '+u).join(', ')||'0'}</small>`).join('')}</div>`+
+  (rows.map(([d,i,e])=>{const [t,id,type,n,old]=e,p=P[id],u=p?p.u:'';const text=names[type]?names[type].toLowerCase()+' '+f(n)+' '+u:type==='k'?`пересчёт: было ${f(old)}, стало ${f(n)} ${u}`:{n:'новый товар, остаток '+f(n)+' '+u,e:'товар изменён',d:'товар удалён',c:'новая категория',r:'категория переименована',x:'категория удалена'}[type];
+   return `<div class="row"><div>${esc(p?p.n:id)}<small>${d.slice(6)}.${d.slice(4,6)} ${t.slice(0,2)}:${t.slice(2)}, ${text}</small></div>${names[type]&&p&&!p.a?btn('undo','Отменить',d+':'+i,'pill'):''}</div>`}).join('')||'<div class="empty">Записей нет</div>')},
+ add(){if(mode==='new')return btn('list','Назад','','pill')+form({});
+  return '<h2>Добавить</h2>'+(meta.cats.length?btn('new','Новый товар','','btn'):'')+inp('cn','Новая категория','','text')+btn('cat','Добавить категорию')+
+  meta.cats.map((c,i)=>`<div class="panel big">${inp('c'+i,'Категория',c,'text')}<div class="strip">${btn('ren','Переименовать',i,'pill')}${list().some(p=>p.c===c)?'':btn('dcat',arm==='c'+i?'Точно удалить?':'Удалить',i,'pill')}</div></div>`).join('')}};
+const pageId=()=>({stk:'stk',prod:'prod',req:'req',hist:'hist',add:'add'})[page];
+function draw(){const el=$(pageId());el.innerHTML=!ready?'<div class="empty">Загрузка…</div>':fail?'<div class="empty">Не удалось загрузить склад. Изменения отключены, перезапустите приложение.</div>':views[page]();if(page==='stk')filter()}
+const filter=()=>document.querySelectorAll('#stk .pc').forEach(c=>c.hidden=!c.firstChild.textContent.toLowerCase().includes(find.trim().toLowerCase()));
+const val=id=>$(id).value.trim(),okQty=(n,u)=>Number.isFinite(n)&&n>=0&&(u==='кг'||Number.isInteger(n));
+const dup=(n,except)=>meta.cats.some((c,i)=>i!==except&&c.toLowerCase()===n.toLowerCase());
+function move(p,t,n){if(!(n>0)||!okQty(n,p.u))return toast(p.u==='кг'?'Введите количество':'Введите целое число');if(t!=='i'&&n>p.q)return toast('На складе только '+f(p.q)+' '+p.u);p.q=r(t==='i'?p.q+n:p.q-n);saveP(p);log(p.id,t,n);toast('Записано')}
+const A={
+ jump:v=>{const el=v<0?$('stk'):$('cat'+v);el.scrollIntoView({behavior:'smooth'});return 1},
+ open:v=>{cur=+v;mode='';show('prod');return 1},list:()=>{mode='';show('stk');return 1},card:()=>{mode=''},edit:()=>{mode='edit'},new:()=>{mode='new'},
+ q:v=>{$('amt').value=f(+v);return 1},mv:v=>{const n=num(val('amt'));move(P[cur],v,n)},
+ count:()=>{const p=P[cur],s=val('amt'),n=num(s);if(!s||!okQty(n,p.u)){toast('Введите, сколько есть на самом деле');return 1}log(p.id,'k',n,p.q);p.q=n;saveP(p);toast('Остаток исправлен')},
+ acc:v=>{move(P[v],'i',num(val('rc'+v)))},
+ save:()=>{const n=val('pn'),u=val('pu'),min=num(val('pmin')),max=num(val('pmax')),qty=mode==='new'?num(val('pq')):P[cur].q,k=val('pk')?val('pk').split(/[\s;]+/).map(num):[];
+  const bad=t=>(toast(t),1);if(!n)return bad('Напишите название');if(!okQty(min,u)||!okQty(max,u)||!okQty(qty,u))return bad(u==='кг'?'Проверьте числа':'Для этой единицы только целые числа');if(max<=0||max<min)return bad('Максимум больше нуля и не меньше минимума');
+  if(!k.every(x=>x>0&&okQty(x,u))||k.length>6)return bad('Быстрые кнопки: до 6 чисел больше нуля');
+  if(list().some(x=>x.n.toLowerCase()===n.toLowerCase()&&!(mode==='edit'&&x.id===cur)))return bad('Такой товар уже есть');
+  const d={n,c:val('pc'),u,min,max,quick:k};
+  if(mode==='new'){const id=meta.seq++;P[id]={id,...d,q:qty};saveM();saveP(P[id]);log(id,'n',qty);mode='';toast('Товар добавлен');show('stk');return 1}
+  Object.assign(P[cur],d);saveP(P[cur]);log(cur,'e',0);mode='';toast('Сохранено')},
+ del:()=>{if(arm!=='del'){arm='del';return}const p=P[cur];p.a=1;saveP(p);log(p.id,'d',0);show('stk');return 1},
+ cat:()=>{const n=val('cn');if(!n||dup(n)){toast(n?'Такая категория уже есть':'Напишите название');return 1}meta.cats.push(n);saveM();log(n,'c',0)},
+ ren:v=>{const i=+v,old=meta.cats[i],n=val('c'+i);if(!n||dup(n,i)){toast(n?'Такая категория уже есть':'Напишите название');return 1}meta.cats[i]=n;Object.values(P).forEach(p=>{if(p.c===old){p.c=n;saveP(p)}});saveM();log(n,'r',0);toast('Сохранено')},
+ dcat:v=>{if(arm!=='c'+v){arm='c'+v;return}log(meta.cats[v],'x',0);meta.cats.splice(v,1);saveM()},
+ per:v=>{per=+v;day=''},
+ undo:v=>{const [d,i]=v.split(':'),e=H[d][i],p=P[e[1]];if(Object.keys(H).some(k=>H[k].some((x,j)=>x[2]==='k'&&x[1]===e[1]&&(k>d||k===d&&j>+i)))){toast('После этой записи был пересчёт');return 1}
+  const n=r(e[2]==='i'?p.q-e[3]:p.q+e[3]);if(n<0){toast('Этот приход уже израсходован');return 1}p.q=n;saveP(p);H[d].splice(+i,1);saveH(d);toast('Отменено')},
+ copy:()=>{const t='Заявка:\n'+need().map(p=>p.n+': '+f(r(p.max-p.q))+' '+p.u).join('\n'),manual=()=>{$('out').hidden=false;$('out').value=t;$('out').select()};Promise.resolve().then(()=>navigator.clipboard.writeText(t)).then(()=>toast('Скопировано'),manual);return 1}};
+['stk','prod','req','hist','add'].forEach(id=>{const el=$(id);
+ el.onclick=e=>{const b=e.target.closest('[data-s]');if(!b||fail)return;if(!['del','dcat'].includes(b.dataset.s))arm='';if(!A[b.dataset.s](b.dataset.v))draw()};
+ el.oninput=e=>{if(e.target.id==='find'){find=e.target.value;filter()}};
+ el.onchange=e=>{if(e.target.id==='hd'){day=e.target.value;draw()}}});
+const dump=()=>ready&&!fail?{cats:meta.cats,products:Object.values(P),history:H}:null;
+async function merge(st){ // st: копия v2 или старый склад {P,C}
+ if(!ready||fail)throw 0;
+ const items=st.products||st.P||[],cats=st.cats||st.C||[],ids={},days=new Set(),n0=x=>Number.isFinite(+x)&&+x>=0?+x:0;
+ const addCat=c=>{const old=meta.cats.find(x=>x.toLowerCase()===c.toLowerCase());if(old)return old;meta.cats.push(c);return c};
+ cats.forEach(c=>typeof c==='string'&&c&&addCat(c));
+ for(const x of items){if(!x||typeof x.n!=='string'||!['шт','кг','уп','л'].includes(x.u))continue;
+  const same=Object.values(P).find(p=>p.n.toLowerCase()===x.n.toLowerCase()&&!p.a===!x.a),id=same?same.id:meta.seq++;
+  P[id]={id,n:x.n,c:addCat(String(x.c||'Без категории')),u:x.u,q:n0(x.q),min:n0(x.min),max:n0(x.max),quick:Array.isArray(x.quick)?x.quick.map(n0).filter(v=>v>0):[],...(x.a?{a:1}:{})};
+  if(x.id!==undefined)ids[x.id]=id;saveP(P[id])}
+ for(const d in st.history||{}){if(!/^\d{8}$/.test(d)||d<ago(45))continue;
+  for(const e of st.history[d]){if(!Array.isArray(e)||!/^\d{4}$/.test(e[0])||!/^[soiknedcrx]$/.test(e[2]))continue;
+   const row=[e[0],ids[e[1]]??String(e[1]),e[2],n0(e[3]),...(e.length>4?[n0(e[4])]:[])],day=H[d]=H[d]||[];
+   if(!day.some(o=>JSON.stringify(o)===JSON.stringify(row))){day.push(row);days.add(d)}}}
+ days.forEach(d=>{H[d].sort((a,b)=>a[0].localeCompare(b[0]));saveH(d)});saveM();await q;draw()}
+return {load,dump,merge,show:p=>{if(p!==page){arm='';if(p!=='prod'&&!(p==='add'&&mode==='new'))mode=''}page=p;draw()}}})();
+Sk.load();
+</script>
+</body>
+</html>
